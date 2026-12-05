@@ -1,0 +1,23 @@
+{
+  "tratamiento": {
+    "page": 0,
+    "x": 72,
+    "y": 120,
+    "height": 12,
+    "type": "text"
+  },
+  "paciente_nombre_completo": {
+    "page": 0,
+    "x": 72,
+    "y": 90,
+    "height": 12,
+    "type": "text"
+  },
+  "paciente_apellido_paterno": {
+    "page": 1,
+    "x": 72,
+    "y": 90,
+    "height": 12,
+    "type": "text"
+  }
+}

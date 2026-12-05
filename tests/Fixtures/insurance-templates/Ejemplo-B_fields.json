@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Apellidos del paciente",
+    "type": "text"
+  },
+  {
+    "name": "Nombre del paciente",
+    "type": "text"
+  },
+  {
+    "name": "Día",
+    "type": "text"
+  },
+  {
+    "name": "Apellidos y nombre del médico",
+    "type": "text"
+  },
+  {
+    "name": "Diagnóstico",
+    "type": "text"
+  }
+]

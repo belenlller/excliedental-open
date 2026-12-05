@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** Registro de anestesia (NOM-006): pre / trans / post + Aldrete. Uno por estudio. */
+class AnesthesiaRecord extends Model
+{
+    /** Técnicas anestésicas (catálogo del select, NOM-006). */
+    public const TECHNIQUES = [
+        'general_balanceada' => 'General balanceada',
+        'general_endovenosa' => 'General endovenosa (TIVA)',
+        'regional_bloqueo' => 'Regional (bloqueo)',
+        'sedacion' => 'Sedación + anestesia local',
+        'local' => 'Local',
+    ];
+
+    protected $fillable = [
+        'study_id', 'anesthesiologist_id', 'asa', 'mallampati', 'fasting_hours',
+        'pre_assessment', 'technique', 'premedication', 'trans_events',
+        'fluids_ml', 'blood_loss_ml', 'urine_ml', 'aldrete', 'aldrete_total',
+        'discharge_fit', 'post_notes', 'complications', 'finalized_at', 'approved_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'trans_events' => 'array',
+            'aldrete' => 'array',
+            'discharge_fit' => 'boolean',
+            'finalized_at' => 'datetime',
+        ];
+    }
+
+    public function study(): BelongsTo
+    {
+        return $this->belongsTo(Study::class);
+    }
+
+    public function anesthesiologist(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'anesthesiologist_id');
+    }
+
+    /** Usuario que APROBÓ/validó (puede diferir del autor). */
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "Apellido paterno": "apellido_paterno",
+  "Apellido materno": "apellido_materno",
+  "Nombres": "nombres",
+  "Fecha de nacimiento": "fecha_nacimiento_ddmmaaaa"
+}

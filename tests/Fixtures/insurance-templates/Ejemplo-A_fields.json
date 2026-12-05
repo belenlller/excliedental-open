@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Apellido paterno",
+    "type": "text"
+  },
+  {
+    "name": "Apellido materno",
+    "type": "text"
+  },
+  {
+    "name": "Nombres",
+    "type": "text"
+  },
+  {
+    "name": "Fecha de nacimiento",
+    "type": "text"
+  },
+  {
+    "name": "Nombre del médico",
+    "type": "text"
+  },
+  {
+    "name": "Domicilio",
+    "type": "text"
+  },
+  {
+    "name": "Teléfono",
+    "type": "text"
+  },
+  {
+    "name": "Diagnóstico",
+    "type": "text"
+  }
+]

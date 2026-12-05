@@ -1,0 +1,19 @@
+# Nunca hornear secretos ni artefactos locales en la imagen.
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+.git
+.gitignore
+public/build
+public/hot
+public/storage
+storage/*.key
+database/*.sqlite
+tests
+.phpunit.result.cache
+README.md
+docs
+backups
+*.md
