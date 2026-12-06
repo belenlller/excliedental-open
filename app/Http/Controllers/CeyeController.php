@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\SterilizationLoad;
 use App\Models\Study;
+use App\Models\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,9 @@ class CeyeController extends Controller
             'load_date' => 'required|date',
             'notes' => 'nullable|string',
         ]);
+        // La carga toma la unidad de su almacén: solo se registra en un almacén de una unidad alcanzable.
+        $warehouse = Warehouse::findOrFail($validated['warehouse_id']);
+        abort_unless($request->user()->reachesBranch($warehouse->branch_id), 403);
 
         SterilizationLoad::create([
             ...$validated,
@@ -38,7 +42,7 @@ class CeyeController extends Controller
     /** Resultado de los indicadores → estado de la carga. */
     public function setStatus(Request $request, int $id)
     {
-        $load = SterilizationLoad::findOrFail($id);
+        $load = $this->loadAlAlcance($request, $id);
 
         $validated = $request->validate([
             'chemical_indicator' => 'required|boolean',
@@ -67,7 +71,7 @@ class CeyeController extends Controller
     /** Ligar la carga a un procedimiento (trazabilidad instrumental→paciente). */
     public function linkStudy(Request $request, int $id)
     {
-        $load = SterilizationLoad::findOrFail($id);
+        $load = $this->loadAlAlcance($request, $id);
         $validated = $request->validate(['study_id' => 'required|integer|exists:studies,id']);
 
         $study = Study::findOrFail($validated['study_id']);
@@ -87,5 +91,17 @@ class CeyeController extends Controller
         ]);
 
         return redirect()->back()->with('success', "Carga ligada al procedimiento #{$study->id}.");
+    }
+
+    /**
+     * IDOR: la lista de cargas se limita a la unidad de su almacén (InventoryController::index); las acciones
+     * por id también. Una carga de otra unidad responde 403, con el mismo criterio que User::reachesBranch().
+     */
+    private function loadAlAlcance(Request $request, int $id): SterilizationLoad
+    {
+        $load = SterilizationLoad::with('warehouse:id,branch_id')->findOrFail($id);
+        abort_unless($request->user()->reachesBranch($load->warehouse?->branch_id), 403);
+
+        return $load;
     }
 }

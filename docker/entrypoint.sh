@@ -35,7 +35,6 @@ if [ "$SEED_CATALOGS" = "true" ]; then
     php artisan db:seed --class=DentalCatalogSeeder --force || true
     php artisan db:seed --class=WardSeeder --force
     php artisan db:seed --class=AiModelsSeeder --force
-    php artisan db:seed --class=AiWalletDemoSeeder --force
     php artisan db:seed --class=BillingCatalogSeeder --force
     # Hospital Escuela: catálogo de logros/anti-logros (idempotente por key).
     php artisan db:seed --class=AchievementsSeeder --force
@@ -44,11 +43,13 @@ if [ "$SEED_CATALOGS" = "true" ]; then
     (php artisan db:seed --class=MedicalCatalogsSeeder --force) &
 fi
 
-# Cuentas de demostración (contraseña conocida, ver DemoUsersSeeder) y el paciente DEMO del Residente IA.
-# Solo con su variable propia y explícita: nunca en una instalación con datos reales.
+# Cuentas de demostración (contraseña conocida, ver DemoUsersSeeder), el paciente DEMO del Residente IA y el
+# monedero de IA lleno para demostraciones. Solo con su variable propia y explícita: nunca en una instalación
+# con datos reales, donde el saldo de IA lo recarga el administrador.
 if [ "$SEED_DEMO_USERS" = "true" ]; then
-    echo "Sembrando cuentas y paciente de demostración (SEED_DEMO_USERS=true)..."
+    echo "Sembrando cuentas, paciente y monedero de IA de demostración (SEED_DEMO_USERS=true)..."
     php artisan db:seed --class=DemoUsersSeeder --force
+    php artisan db:seed --class=AiWalletDemoSeeder --force
     # Paciente DEMO (embarazo ectópico, 8 estudios) para probar el Residente IA. Idempotente por flag.
     php artisan db:seed --class=DemoEctopicPatientSeeder --force || echo "DemoEctopicPatientSeeder falló (continúo)"
 fi

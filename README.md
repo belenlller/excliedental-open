@@ -167,13 +167,29 @@ se captura a mano. Cada instalación usa sus propias llaves, que van solo en su 
 - Un servidor debe correr con `APP_ENV=production`, `APP_DEBUG=false` y `DEMO_QUICK_LOGIN=false`.
 - Las llaves y contraseñas van solo en `.env`, que no se versiona.
 - Los archivos de contenedor (`Dockerfile`, `docker/`) se conservan como referencia y los leen algunas pruebas. El
-  arranque del contenedor siembra las cuentas de demostración (contraseña `password`) y el paciente de demostración
-  solo con `SEED_DEMO_USERS=true`. `SEED_CATALOGS=true` siembra los catálogos y, además, llena el monedero de créditos
-  de IA para demostraciones (`AiWalletDemoSeeder`). Una instalación con datos reales no debe usar `SEED_DEMO_USERS` ni
-  `SEED_DEMO`.
+  arranque del contenedor siembra las cuentas de demostración (contraseña `password`), el paciente de demostración y
+  el monedero de créditos de IA lleno para demostraciones (`AiWalletDemoSeeder`) solo con `SEED_DEMO_USERS=true`.
+  `SEED_CATALOGS=true` siembra solo catálogos y no toca el saldo de IA. Una instalación con datos reales no debe usar
+  `SEED_DEMO_USERS` ni `SEED_DEMO`.
 - Si encuentras una vulnerabilidad, no abras un reporte público: usa el reporte privado de vulnerabilidades del
   repositorio o escribe al titular para coordinar la corrección. No uses datos reales de pacientes en reportes ni
   pruebas.
+
+## Alcance por unidad
+
+Una instalación puede tener varias unidades (sucursales). Quien tiene el permiso «Ver todas las unidades» trabaja con
+todas; los demás, solo con la suya, y un usuario sin unidad asignada no alcanza ninguna. Una acción sobre un registro
+de otra unidad, o un alta en otra unidad, responde 403.
+
+- **Se limitan por unidad:** agenda, lista de trabajo y procedimientos (con sus interpretaciones y la reimpresión
+  de su recibo), cotizaciones, tablero, finanzas y reportes, equipos y salas del catálogo, e inventario:
+  existencias, entradas, traspasos (se saca solo de la unidad propia), almacenes, lotes, órdenes de compra, camas,
+  carros rojos y cargas de CEYE (que toman la unidad de su almacén).
+- **Son de toda la instalación:** el padrón de pacientes, que no tiene unidad, con el resumen de su historial (fecha,
+  unidad, servicios y total de cada procedimiento; abrir uno de otra unidad sí se limita); los catálogos de
+  servicios, convenios e insumos; y la facturación. Hay un solo emisor fiscal por instalación y la factura global
+  junta cobros de todas las unidades, así que quien tiene permiso de facturar ve y opera las facturas de todas las
+  unidades.
 
 ## Licencia
 

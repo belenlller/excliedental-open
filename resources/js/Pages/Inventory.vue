@@ -689,7 +689,7 @@
               <div class="space-y-1.5">
                 <Label>Destino</Label>
                 <Select v-model="transferFormPayload.to_branch_id">
-                  <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
+                  <option v-for="b in transferBranches" :key="b.id" :value="b.id">{{ b.name }}</option>
                 </Select>
               </div>
             </div>
@@ -916,7 +916,10 @@ export default {
   },
   props: {
     materials: Array,
+    // Unidades que el usuario alcanza (quien ve todas, todas): selectores de las altas.
     branches: Array,
+    // Todas las unidades, solo para el destino de un traspaso.
+    transferBranches: { type: Array, default: () => [] },
     recentEntries: Array,
     warehouses: Array,
     ceyeLoads: Array,
@@ -940,8 +943,9 @@ export default {
     return {
       ceyeForm: { warehouse_id: null, autoclave: '', cycle_number: '', load_date: '' },
       linkDrafts: {},
-      bedForm: { branch_id: null, name: '', area: 'recuperacion' },
-      cartForm: { branch_id: null, location: '' },
+      // Con una sola unidad al alcance, queda preseleccionada.
+      bedForm: { branch_id: this.branches?.length === 1 ? this.branches[0].id : null, name: '', area: 'recuperacion' },
+      cartForm: { branch_id: this.branches?.length === 1 ? this.branches[0].id : null, location: '' },
       checkOpen: null,
       checkDraft: {},
       checkSeal: '',
@@ -1057,7 +1061,7 @@ export default {
     saveBed() {
       router.post('/ward/beds', this.bedForm, {
         preserveScroll: true,
-        onSuccess: () => { this.bedForm = { branch_id: null, name: '', area: 'recuperacion' }; },
+        onSuccess: () => { this.bedForm = { branch_id: this.soleBranchId(), name: '', area: 'recuperacion' }; },
       });
     },
     setBedStatus(bed, status) {
@@ -1066,8 +1070,11 @@ export default {
     saveCart() {
       router.post('/ward/crash-carts', this.cartForm, {
         preserveScroll: true,
-        onSuccess: () => { this.cartForm = { branch_id: null, location: '' }; },
+        onSuccess: () => { this.cartForm = { branch_id: this.soleBranchId(), location: '' }; },
       });
+    },
+    soleBranchId() {
+      return this.branches?.length === 1 ? this.branches[0].id : null;
     },
     toggleCheck(cartId) {
       if (this.checkOpen === cartId) { this.checkOpen = null; return; }
@@ -1154,8 +1161,10 @@ export default {
     },
     openTransferModal() {
       this.transferFormPayload.material_id = this.materials[0]?.id || null;
-      this.transferFormPayload.from_branch_id = this.branches[0]?.id || null;
-      this.transferFormPayload.to_branch_id = this.branches[1]?.id || null;
+      // Origen: una unidad al alcance. Destino: la primera otra unidad de la instalación.
+      const from = this.branches[0]?.id || null;
+      this.transferFormPayload.from_branch_id = from;
+      this.transferFormPayload.to_branch_id = this.transferBranches.find(b => b.id !== from)?.id || null;
       this.transferFormPayload.quantity = '';
       this.transferFormPayload.notes = '';
       this.transferModal = true;

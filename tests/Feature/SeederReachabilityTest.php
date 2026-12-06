@@ -89,19 +89,39 @@ class SeederReachabilityTest extends TestCase
      */
     public function test_las_cuentas_de_demostracion_solo_se_siembran_con_su_propia_variable(): void
     {
+        $this->assertSame(['SEED_DEMO_USERS'], $this->ramasQueSiembran('DemoUsersSeeder'),
+            'DemoUsersSeeder (contraseña conocida) debe sembrarse solo con SEED_DEMO_USERS=true.');
+    }
+
+    /**
+     * El monedero de IA de demostración (un millón de créditos) tampoco se llena con `SEED_CATALOGS`: en una
+     * instalación real recargaría el saldo en cada arranque del contenedor. Va con las cuentas de demostración.
+     */
+    public function test_el_monedero_de_demostracion_solo_se_llena_con_la_variable_de_las_cuentas_demo(): void
+    {
+        $this->assertSame(['SEED_DEMO_USERS'], $this->ramasQueSiembran('AiWalletDemoSeeder'),
+            'AiWalletDemoSeeder (saldo de IA de demostración) debe sembrarse solo con SEED_DEMO_USERS=true.');
+    }
+
+    /**
+     * Variables de las ramas `if [ "$X" = "true" ]` del arranque que siembran ese seeder directamente.
+     *
+     * @return array<int, string>
+     */
+    private function ramasQueSiembran(string $seeder): array
+    {
         $entrypoint = (string) file_get_contents(base_path('docker/entrypoint.sh'));
         preg_match_all('/^if \[ "\$(\w+)" = "true" \]; then\n(.*?)^fi$/ms', $entrypoint, $bloques, PREG_SET_ORDER);
         $this->assertNotEmpty($bloques, 'No se pudieron leer las ramas del arranque.');
 
-        $conCuentas = [];
+        $ramas = [];
         foreach ($bloques as [, $variable, $cuerpo]) {
-            if (str_contains($cuerpo, '--class=DemoUsersSeeder')) {
-                $conCuentas[] = $variable;
+            if (preg_match('/--class='.preg_quote($seeder, '/').'\b/', $cuerpo)) {
+                $ramas[] = $variable;
             }
         }
 
-        $this->assertSame(['SEED_DEMO_USERS'], $conCuentas,
-            'DemoUsersSeeder (contraseña conocida) debe sembrarse solo con SEED_DEMO_USERS=true.');
+        return $ramas;
     }
 
     /** @return array<int, string> */

@@ -20,6 +20,8 @@ class WardController extends Controller
             'name' => 'required|string|max:50',
             'area' => 'required|in:' . implode(',', array_keys(Bed::AREAS)),
         ]);
+        // La unidad viene del navegador: solo se da de alta en una que el usuario alcance (como setBedStatus).
+        abort_unless($request->user()->reachesBranch((int) $validated['branch_id']), 403);
 
         Bed::firstOrCreate(
             ['branch_id' => $validated['branch_id'], 'name' => $validated['name']],
@@ -53,6 +55,8 @@ class WardController extends Controller
             'location' => 'required|string|max:100',
             'seal_number' => 'nullable|string|max:50',
         ]);
+        // La unidad viene del navegador: solo se da de alta en una que el usuario alcance (como storeCartCheck).
+        abort_unless($request->user()->reachesBranch((int) $validated['branch_id']), 403);
 
         CrashCart::create([...$validated, 'status' => 'sellado', 'active' => true]);
 

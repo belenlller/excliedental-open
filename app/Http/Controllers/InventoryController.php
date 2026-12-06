@@ -18,6 +18,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,7 +37,12 @@ class InventoryController extends Controller
             'stocks' => fn ($q) => $branchId ? $q->where('branch_id', $branchId)->with('branch') : $q->with('branch'),
             'supplier:id,name',
         ])->orderBy('name')->get();
-        $branches = Branch::all();
+        // Selectores de las altas: solo las unidades que el usuario alcanza (quien ve todas, todas), así la
+        // pantalla preselecciona la suya y nadie cae en un 403 por omisión. El destino de un traspaso sí puede
+        // ser cualquier unidad: va aparte y solo con id y nombre.
+        $allBranches = Branch::all();
+        $branches = $allBranches->filter(fn (Branch $b) => $request->user()->reachesBranch($b->id))->values();
+        $transferBranches = $allBranches->map(fn (Branch $b) => ['id' => $b->id, 'name' => $b->name])->values();
 
         $recentEntries = MaterialEntry::with(['material', 'branch', 'warehouse:id,name'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
@@ -90,7 +96,9 @@ class InventoryController extends Controller
                     ];
                 })->values();
         }
+        // La carga no tiene unidad propia: es la de su almacén.
         $ceyeLoads = \App\Models\SterilizationLoad::with(['warehouse.branch:id,name', 'studies:studies.id'])
+            ->when($branchId, fn ($q) => $q->whereHas('warehouse', fn ($w) => $w->where('branch_id', $branchId)))
             ->orderByDesc('load_date')->limit(50)->get();
 
         $beds = \App\Models\Bed::active()->with(['branch:id,name', 'currentAssignment.patient:id,first_name,paternal_last_name'])
@@ -109,6 +117,7 @@ class InventoryController extends Controller
             'crashCartItems' => \App\Models\CrashCart::ITEMS,
             'materials' => $materials,
             'branches' => $branches,
+            'transferBranches' => $transferBranches,
             'recentEntries' => $recentEntries,
             // Inventario avanzado (flag propio).
             'inventarioAvanzado' => $inventarioAvanzado,
@@ -202,7 +211,9 @@ class InventoryController extends Controller
         $validated = $request->validate([
             'material_id' => 'required|exists:materials,id',
             'branch_id' => 'required|exists:branches,id',
-            'warehouse_id' => 'nullable|exists:warehouses,id',
+            // El almacén tiene que ser de la unidad indicada: si no, el lote quedaría en una unidad apuntando
+            // al almacén de otra.
+            'warehouse_id' => ['nullable', Rule::exists('warehouses', 'id')->where('branch_id', (int) $request->input('branch_id'))],
             'quantity' => 'required|numeric',
             'lot_number' => 'nullable|string|max:100',
             'expiry_date' => 'nullable|date',
@@ -210,6 +221,9 @@ class InventoryController extends Controller
             'notes' => 'nullable|string',
             'entry_date' => 'required|date',
         ]);
+        // La unidad viene del navegador: solo entra existencia a una que el usuario alcance. Va fuera del
+        // try: el catch de abajo atraparía el 403 y lo convertiría en un mensaje de error con redirección.
+        abort_unless($request->user()->reachesBranch((int) $validated['branch_id']), 403);
 
         DB::beginTransaction();
 
@@ -278,6 +292,9 @@ class InventoryController extends Controller
             'quantity' => 'required|numeric|min:0.01',
             'notes' => 'nullable|string',
         ]);
+        // Solo se saca existencia de una unidad que el usuario alcance; mandar a otra unidad es el fin del
+        // traspaso. Fuera del try, por la misma razón que en addStock.
+        abort_unless($request->user()->reachesBranch((int) $validated['from_branch_id']), 403);
 
         DB::beginTransaction();
 
@@ -386,6 +403,7 @@ class InventoryController extends Controller
             'type' => 'required|in:general,ceye,quirofano',
             'active' => 'boolean',
         ]);
+        abort_unless($request->user()->reachesBranch((int) $validated['branch_id']), 403);
 
         Warehouse::firstOrCreate(
             ['branch_id' => $validated['branch_id'], 'name' => $validated['name']],
@@ -409,6 +427,8 @@ class InventoryController extends Controller
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_cost' => 'nullable|numeric|min:0',
         ]);
+        // Al recibirla suma existencias a su unidad (updatePurchaseOrderStatus): solo se crea en una alcanzable.
+        abort_unless($request->user()->reachesBranch((int) $validated['branch_id']), 403);
 
         $po = DB::transaction(function () use ($validated, $request) {
             $folio = 'OC-' . str_pad((string) (PurchaseOrder::max('id') + 1), 5, '0', STR_PAD_LEFT);
